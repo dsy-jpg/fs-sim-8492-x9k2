@@ -800,6 +800,40 @@ resetSim(true);
     }
   });
 </script>
+<!-- Legend Icon Match Fix: Deeper Red for Fire + White X inside Broken Pole -->
+<style>
+  .legend-broken-x {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1;
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 50%;
+  }
+  .legend-fire-fix {
+    background-color: #dc2626 !important;
+    box-shadow: 0 0 4px rgba(220, 38, 38, 0.7);
+  }
+</style>
+<script>
+  window.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("span, div").forEach(function (el) {
+      if (el.children.length === 1 && el.textContent.trim() === "Fire") {
+        el.firstElementChild.classList.add("legend-fire-fix");
+      }
+      if (el.children.length === 1 && el.textContent.trim() === "Broken Pole") {
+        const dot = el.firstElementChild;
+        dot.classList.add("legend-broken-x");
+        dot.textContent = "×";
+      }
+    });
+  });
+</script> 
 </body>
 </html>
 
