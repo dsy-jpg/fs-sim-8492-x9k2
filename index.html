@@ -774,6 +774,32 @@ document.getElementById("spd10").addEventListener("click", () => setSpeed(1.0));
 
 resetSim(true);
 </script>
+<!-- iPhone Chrome 100dvh Screen-Fit & Auto-Scroll Fix -->
+<style>
+  html, body {
+    min-height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button {
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+</style>
+<script>
+  document.addEventListener("click", function (event) {
+    const clicked = event.target.closest("button, a");
+    if (clicked && clicked.textContent.includes("Go to Simulation")) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      setTimeout(function () {
+        window.scrollTo(0, 0);
+        window.dispatchEvent(new Event("resize"));
+      }, 60);
+    }
+  });
+</script>
 </body>
 </html>
 
