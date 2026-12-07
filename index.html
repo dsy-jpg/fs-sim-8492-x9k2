@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FlameSpotter 20x20 Interactive Simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #12161c;
+    color: #f0f4f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+  .screen {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hidden { display: none !important; }
+
+  /* INTRO SCREEN */
+  .intro-card {
+    background: #1c222a;
+    border: 1px solid #2f3b4a;
+    border-radius: 14px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .badge {
+    align-self: flex-start;
+    background: rgba(30, 144, 255, 0.16);
+    color: #58a6ff;
+    border: 1px solid rgba(30, 144, 255, 0.4);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+  .intro-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #f0f4f8;
+    line-height: 1.2;
+  }
+  .intro-sub {
+    font-size: 0.94rem;
+    color: #c2cedb;
+    line-height: 1.45;
+  }
+  .info-box {
+    background: #161b22;
+    border: 1px solid #2b3543;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .info-box h3 {
+    font-size: 0.92rem;
+    color: #ffd700;
+    font-weight: 800;
+  }
+  .info-box p {
+    font-size: 0.86rem;
+    color: #d0dae5;
+    line-height: 1.45;
+  }
+  .start-btn {
+    background: #198754;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(25, 135, 84, 0.35);
+    margin-top: 4px;
+  }
+  .start-btn:active { transform: scale(0.99); }
+
+  /* SIM SCREEN */
+  .header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1c222a;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #2f3b4a;
+    gap: 8px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .about-btn {
+    background: #2b3544;
+    color: #c9d5e3;
+    border: 1px solid #3f4d61;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .title { font-size: 0.98rem; font-weight: 800; color: #1e90ff; }
+  .subtitle { font-size: 0.72rem; color: #9fb0c4; }
+  .speed-group {
+    display: flex;
+    gap: 4px;
+  }
+  .spd-btn {
+    background: #2b3544;
+    color: #d7e1ec;
+    border: 1px solid #3f4d61;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .spd-btn.active {
+    background: #1e90ff;
+    color: #ffffff;
+    border-color: #63b3ff;
+  }
+
+  .toolbar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  button.tool {
+    background: #2a3441;
+    color: #f0f4f8;
+    border: 1px solid #3c4a5c;
+    border-radius: 8px;
+    padding: 9px 6px;
+    font-size: 0.80rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.tool.active {
+    background: #1e90ff;
+    border-color: #63b3ff;
+    color: #fff;
+  }
+  button.launch {
+    background: #198754;
+    border-color: #28a745;
+  }
+  button.demo {
+    background: #5a3e8c;
+    border-color: #7c58bd;
+  }
+  button.reset {
+    background: #8c2d38;
+    border-color: #b83b49;
+  }
+
+  .canvas-wrap {
+    width: 100%;
+    background: #161b22;
+    border: 1px solid #2f3b4a;
+    border-radius: 12px;
+    padding: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    touch-action: none;
+  }
+
+  .stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .stat-card {
+    background: #1c222a;
+    border: 1px solid #2f3b4a;
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat-label { font-size: 0.68rem; color: #9fb0c4; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-val { font-size: 0.94rem; font-weight: 800; margin-top: 2px; color: #00ff87; }
+  .stat-val.blue { color: #4da6ff; }
+  .stat-val.gold { color: #ffd700; }
+
+  .legend {
+    width: 100%;
+    background: #1c222a;
+    border: 1px solid #2f3b4a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.74rem;
+    color: #c2cedb;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+  <!-- INTRO / ABOUT SCREEN -->
+  <div class="screen" id="introScreen">
+    <div class="intro-card">
+      <div class="badge">8th Grade Science Fair Project</div>
+      <div class="intro-title">FlameSpotter: Self-Healing Forest Fire Mesh</div>
+      <p class="intro-sub">
+        Welcome! Try out this interactive map to see how smart utility poles spot wildfires early and send alerts around broken poles to local fire stations.
+      </p>
+
+      <div class="info-box">
+        <h3>1. Big Computer Study + This Interactive Map</h3>
+        <p>
+          For the main research study, the full Python program ran <strong>1,050 automated tests</strong> on grids up to <strong>1,000 utility poles</strong> to find out how many poles can break before alerts stop getting through. This phone version is a faster, hands-on <strong>20x20 map (400 poles)</strong> so you can test fires and broken poles yourself.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h3>2. Real Radio Rules &amp; Safest Escape Path</h3>
+        <p>
+          Every pole in this map follows the exact same rules programmed into the real devices: <strong>915 MHz LoRa radio hops</strong>, short processing pauses so signals don't jam, automatic detours around broken poles, and a smart <strong>road-finding algorithm</strong> that draws the safest escape path (yellow line) away from flames.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h3>3. Built &amp; Tested With Real Hardware</h3>
+        <p>
+          In addition to this computer simulation, real working pole prototypes were built using <strong>ESP32 LoRa microcontrollers</strong> and <strong>optical smoke sensors</strong>, and tested with real smoke spray to prove they detect smoke and relay wireless alerts in under a second.
+        </p>
+      </div>
+
+      <button class="start-btn" id="btnGoSim">Go to Simulation &rarr;</button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SIMULATION SCREEN -->
+  <div class="screen hidden" id="simScreen">
+    <div class="header">
+      <div class="header-left">
+        <button class="about-btn" id="btnAbout">&larr; About</button>
+        <div>
+          <div class="title">FlameSpotter 20&times;20</div>
+          <div class="subtitle" id="statusSub">400 Poles &bull; 8 Fire Stations</div>
+        </div>
+      </div>
+      <div class="speed-group">
+        <button class="spd-btn active" id="spd02">0.2x</button>
+        <button class="spd-btn" id="spd05">0.5x</button>
+        <button class="spd-btn" id="spd10">1.0x</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool active" id="btnFire">Fire</button>
+      <button class="tool" id="btnPerson">Hiker</button>
+      <button class="tool" id="btnBreak">Break Pole</button>
+      <button class="tool launch" id="btnLaunch">&#9654; LAUNCH</button>
+      <button class="tool demo" id="btnDemo">Demo Preset</button>
+      <button class="tool reset" id="btnReset">Reset</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="simCanvas" width="660" height="660"></canvas>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">1st Station Alert</div>
+        <div class="stat-val" id="statFirst">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">All Stations Alerted</div>
+        <div class="stat-val blue" id="statSync">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Packets Sent</div>
+        <div class="stat-val gold" id="statPkts">0</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><span class="dot" style="background:#1e90ff"></span>Fire Station</span>
+      <span><span class="dot" style="background:#ff4500"></span>Fire</span>
+      <span><span class="dot" style="background:#dc283c"></span>Broken Pole</span>
+      <span><span class="dot" style="background:#00ff87"></span>Radio Alert</span>
+      <span><span class="dot" style="background:#ffd700"></span>Safe Road Escape</span>
+    </div>
+  </div>
+
+<script>
+const COLS = 20;
+const ROWS = 20;
+const POLE_SPACING_FT = 800.0;
+const SPEED_OF_LIGHT_FPS = 983571056.0;
+const PROC_TIME = 0.05;
+const MAX_JITTER = 0.12;
+
+const introScreen = document.getElementById("introScreen");
+const simScreen = document.getElementById("simScreen");
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+let toolMode = "FIRE";
+let speedMultiplier = 0.2;
+let nodes = [];
+let connections = [];
+let roadSegments = [];
+let roadSet = new Set();
+
+let isRunning = false;
+let isComplete = false;
+let simTime = 0;
+let totalPackets = 0;
+let firstAlertTime = null;
+let fullSyncTime = null;
+let activeFlashes = [];
+let permanentPaths = [];
+let personNodeId = null;
+let escapePath = [];
+let animId = null;
+let lastFrameTs = null;
+
+function idxOf(c, r) { return r * COLS + c; }
+
+function getNeighbors(id, includeDiagonals) {
+  const n = nodes[id];
+  const res = [];
+  const dirs = includeDiagonals
+    ? [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+    : [[1,0],[-1,0],[0,1],[0,-1]];
+  for (const [dc, dr] of dirs) {
+    const nc = n.c + dc, nr = n.r + dr;
+    if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) {
+      res.push(idxOf(nc, nr));
+    }
+  }
+  return res;
+}
+
+function addWindingRoad(waypoints) {
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    let [c, r] = waypoints[i];
+    const [tc, tr] = waypoints[i + 1];
+    roadSet.add(idxOf(c, r));
+    while (c !== tc || r !== tr) {
+      const prevId = idxOf(c, r);
+      const dc = tc - c;
+      const dr = tr - r;
+      if (Math.abs(dc) >= Math.abs(dr) && dc !== 0) {
+        c += Math.sign(dc);
+      } else if (dr !== 0) {
+        r += Math.sign(dr);
+      }
+      const nextId = idxOf(c, r);
+      roadSet.add(nextId);
+      const a = Math.min(prevId, nextId);
+      const b = Math.max(prevId, nextId);
+      if (!roadSegments.some(seg => seg[0] === a && seg[1] === b)) {
+        roadSegments.push([a, b]);
+      }
+    }
+  }
+}
+
+function buildGrid() {
+  nodes = [];
+  connections = [];
+  roadSegments = [];
+  roadSet.clear();
+
+  const gateways = new Set([
+    "0,0", "0,6", "0,13", "0,19",
+    "19,0", "19,6", "19,13", "19,19"
+  ]);
+
+  const pad = 28;
+  const stepX = (canvas.width - pad * 2) / (COLS - 1);
+  const stepY = (canvas.height - pad * 2) / (ROWS - 1);
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const id = idxOf(c, r);
+      nodes.push({
+        id, c, r,
+        x: pad + c * stepX,
+        y: pad + r * stepY,
+        isGateway: gateways.has(`${c},${r}`),
+        onFire: false,
+        isBroken: false,
+        isRoad: false,
+        roadNeighbors: [],
+        memory: new Set(),
+        queue: []
+      });
+    }
+  }
+
+  for (let id = 0; id < nodes.length; id++) {
+    for (const nb of getNeighbors(id, false)) {
+      if (id < nb) connections.push([id, nb]);
+    }
+  }
+
+  // Winding forest roads + perimeter highway access to fire stations
+  addWindingRoad([[0, 0], [0, 19]]);
+  addWindingRoad([[19, 0], [19, 19]]);
+  addWindingRoad([[0, 4], [4, 4], [6, 6], [10, 6], [12, 4], [16, 4], [19, 6]]);
+  addWindingRoad([[0, 14], [3, 14], [5, 12], [9, 12], [11, 15], [15, 15], [17, 13], [19, 13]]);
+  addWindingRoad([[6, 0], [6, 6], [8, 8], [8, 12], [6, 14], [6, 19]]);
+  addWindingRoad([[14, 0], [14, 4], [12, 7], [12, 12], [14, 15], [14, 19]]);
+
+  for (const rId of roadSet) {
+    nodes[rId].isRoad = true;
+  }
+  for (const [a, b] of roadSegments) {
+    nodes[a].roadNeighbors.push(b);
+    nodes[b].roadNeighbors.push(a);
+  }
+}
+
+function computeDijkstraEscape() {
+  escapePath = [];
+  if (personNodeId === null) return;
+
+  const pq = [[0, personNodeId, [personNodeId]]];
+  const bestCost = new Map();
+
+  while (pq.length > 0) {
+    pq.sort((a, b) => a[0] - b[0]);
+    const [cost, currId, path] = pq.shift();
+    if (bestCost.has(currId) && bestCost.get(currId) <= cost) continue;
+    bestCost.set(currId, cost);
+
+    const curr = nodes[currId];
+    if (curr.isGateway && !curr.onFire) {
+      escapePath = path;
+      return;
+    }
+
+    for (const nbId of curr.roadNeighbors) {
+      const nb = nodes[nbId];
+      if (nb.onFire) continue;
+      const nearFire = getNeighbors(nbId, true).some(x => nodes[x].onFire);
+      const nextCost = cost + (nearFire ? 50 : 1);
+      if (!bestCost.has(nbId) || nextCost < bestCost.get(nbId)) {
+        pq.push([nextCost, nbId, path.concat(nbId)]);
+      }
+    }
+  }
+}
+
+function queueAlert(node, alertId, time) {
+  if (node.isBroken || node.memory.has(alertId)) return;
+  node.memory.add(alertId);
+  if (node.isGateway) return;
+
+  const jitter = 0.005 + Math.random() * MAX_JITTER;
+  const lastTime = node.queue.length > 0 ? node.queue[node.queue.length - 1].sendAt : time;
+  const sendAt = Math.max(time, lastTime) + PROC_TIME + jitter;
+  node.queue.push({ sendAt, alertId });
+}
+
+function stopLoop() {
+  if (animId !== null) {
+    cancelAnimationFrame(animId);
+    animId = null;
+  }
+}
+
+function resetSim(loadDemoPreset = false) {
+  stopLoop();
+  buildGrid();
+  isRunning = false;
+  isComplete = false;
+  simTime = 0;
+  totalPackets = 0;
+  firstAlertTime = null;
+  fullSyncTime = null;
+  activeFlashes = [];
+  permanentPaths = [];
+  personNodeId = null;
+  escapePath = [];
+  lastFrameTs = null;
+
+  document.getElementById("statFirst").textContent = "--";
+  document.getElementById("statSync").textContent = "--";
+  document.getElementById("statPkts").textContent = "0";
+  document.getElementById("statusSub").textContent = "400 Poles • 8 Fire Stations";
+
+  if (loadDemoPreset) {
+    // Primary fire surrounded on 6 of 8 sides (leaving East & South-East gaps open)
+    nodes[idxOf(9, 9)].onFire = true;
+    const brokenCoords = [
+      [8, 8], [9, 8], [10, 8],
+      [8, 9],
+      [8, 10], [9, 10]
+    ];
+    for (const [bc, br] of brokenCoords) {
+      nodes[idxOf(bc, br)].isBroken = true;
+    }
+    // Second simultaneous fire on lower-right ridge
+    nodes[idxOf(14, 14)].onFire = true;
+    // Place hiker on winding central road at (8, 12)
+    personNodeId = idxOf(8, 12);
+    computeDijkstraEscape();
+    document.getElementById("statusSub").textContent = "Demo Loaded • Tap LAUNCH";
+  }
+  draw();
+}
+
+function launchFires() {
+  if (isRunning) return;
+  const fireNodes = nodes.filter(n => n.onFire);
+  if (fireNodes.length === 0) {
+    nodes[idxOf(9, 9)].onFire = true;
+    fireNodes.push(nodes[idxOf(9, 9)]);
+  }
+  isRunning = true;
+  isComplete = false;
+  document.getElementById("statusSub").textContent = "Sending 915 MHz Alerts...";
+
+  for (const fn of fireNodes) {
+    queueAlert(fn, `FIRE_${fn.c}_${fn.r}`, 0);
+  }
+  lastFrameTs = performance.now();
+  animId = requestAnimationFrame(step);
+}
+
+function step(now) {
+  const realDt = Math.min(0.05, (now - lastFrameTs) / 1000);
+  lastFrameTs = now;
+
+  simTime += realDt * speedMultiplier;
+  activeFlashes = [];
+  let pending = 0;
+
+  for (const node of nodes) {
+    if (node.isBroken || node.queue.length === 0) continue;
+
+    while (node.queue.length > 0 && simTime >= node.queue[0].sendAt) {
+      const pkt = node.queue.shift();
+      totalPackets++;
+
+      // 8-neighbor broadcast (straight + diagonal) so signals squeeze through diagonal gaps
+      for (const nbId of getNeighbors(node.id, true)) {
+        const nb = nodes[nbId];
+        if (nb.isBroken) continue;
+
+        const distMult = Math.hypot(nb.c - node.c, nb.r - node.r);
+        const travel = (POLE_SPACING_FT * distMult) / SPEED_OF_LIGHT_FPS;
+        const arrival = simTime + travel;
+        queueAlert(nb, pkt.alertId, arrival);
+
+        activeFlashes.push([node, nb]);
+        permanentPaths.push([node.id, nb.id]);
+
+        if (nb.isGateway && firstAlertTime === null) {
+          firstAlertTime = arrival;
+          document.getElementById("statFirst").textContent = `${firstAlertTime.toFixed(3)}s`;
+        }
+      }
+    }
+
+    if (node.queue.length > 0) pending++;
+  }
+
+  document.getElementById("statPkts").textContent = String(totalPackets);
+  draw();
+
+  if (pending === 0) {
+    isComplete = true;
+    isRunning = false;
+    fullSyncTime = simTime;
+    document.getElementById("statSync").textContent = `${fullSyncTime.toFixed(3)}s`;
+    document.getElementById("statusSub").textContent = "Alert Complete!";
+    draw();
+    return;
+  }
+
+  animId = requestAnimationFrame(step);
+}
+
+function draw() {
+  ctx.fillStyle = "#12161c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 1. Faint grid mesh lines
+  ctx.strokeStyle = "#232b36";
+  ctx.lineWidth = 1;
+  for (const [a, b] of connections) {
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x, nodes[a].y);
+    ctx.lineTo(nodes[b].x, nodes[b].y);
+    ctx.stroke();
+  }
+
+  // 2. Winding forest roads
+  ctx.strokeStyle = "#485261";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  for (const [a, b] of roadSegments) {
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x, nodes[a].y);
+    ctx.lineTo(nodes[b].x, nodes[b].y);
+    ctx.stroke();
+  }
+
+  // 3. Relayed green radio waves
+  ctx.strokeStyle = "rgba(0, 255, 135, 0.32)";
+  ctx.lineWidth = 2;
+  for (const [a, b] of permanentPaths) {
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x, nodes[a].y);
+    ctx.lineTo(nodes[b].x, nodes[b].y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#00ff87";
+  ctx.lineWidth = 3;
+  for (const [n1, n2] of activeFlashes) {
+    ctx.beginPath();
+    ctx.moveTo(n1.x, n1.y);
+    ctx.lineTo(n2.x, n2.y);
+    ctx.stroke();
+  }
+
+  // 4. Gold Dijkstra safe escape route along road
+  if (escapePath.length > 1) {
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(nodes[escapePath[0]].x, nodes[escapePath[0]].y);
+    for (let i = 1; i < escapePath.length; i++) {
+      ctx.lineTo(nodes[escapePath[i]].x, nodes[escapePath[i]].y);
+    }
+    ctx.stroke();
+  }
+
+  // 5. Utility poles & fire stations
+  for (const n of nodes) {
+    let color = "#6e7887";
+    let r = 4.2;
+    if (n.isGateway) { color = "#1e90ff"; r = 7.5; }
+    else if (n.isBroken) { color = "#dc283c"; r = 5.5; }
+    else if (n.onFire) { color = "#ff4500"; r = 6.8; }
+    else if (n.memory.size > 0) { color = "#00ff87"; r = 4.8; }
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (n.isBroken) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(n.x - 3.5, n.y - 3.5);
+      ctx.lineTo(n.x + 3.5, n.y + 3.5);
+      ctx.moveTo(n.x + 3.5, n.y - 3.5);
+      ctx.lineTo(n.x - 3.5, n.y + 3.5);
+      ctx.stroke();
+    }
+  }
+
+  // 6. Hiker marker
+  if (personNodeId !== null) {
+    const p = nodes[personNodeId];
+    ctx.fillStyle = "#ffe132";
+    ctx.strokeStyle = "#12161c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function setTool(mode) {
+  toolMode = mode;
+  document.getElementById("btnFire").classList.toggle("active", mode === "FIRE");
+  document.getElementById("btnPerson").classList.toggle("active", mode === "PERSON");
+  document.getElementById("btnBreak").classList.toggle("active", mode === "BREAK");
+}
+
+function setSpeed(mult) {
+  speedMultiplier = mult;
+  document.getElementById("spd02").classList.toggle("active", mult === 0.2);
+  document.getElementById("spd05").classList.toggle("active", mult === 0.5);
+  document.getElementById("spd10").classList.toggle("active", mult === 1.0);
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (isRunning) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+  let bestId = null;
+  let bestDist = 26;
+  for (const n of nodes) {
+    if (toolMode === "PERSON" && !n.isRoad) continue;
+    const d = Math.hypot(n.x - sx, n.y - sy);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = n.id;
+    }
+  }
+  if (bestId === null) return;
+  const target = nodes[bestId];
+
+  if (toolMode === "FIRE" && !target.isGateway && !target.isBroken) {
+    target.onFire = !target.onFire;
+    computeDijkstraEscape();
+  } else if (toolMode === "BREAK" && !target.isGateway && !target.onFire) {
+    target.isBroken = !target.isBroken;
+    computeDijkstraEscape();
+  } else if (toolMode === "PERSON" && target.isRoad && !target.onFire) {
+    personNodeId = bestId;
+    computeDijkstraEscape();
+  }
+  draw();
+});
+
+document.getElementById("btnGoSim").addEventListener("click", () => {
+  introScreen.classList.add("hidden");
+  simScreen.classList.remove("hidden");
+  draw();
+});
+document.getElementById("btnAbout").addEventListener("click", () => {
+  simScreen.classList.add("hidden");
+  introScreen.classList.remove("hidden");
+});
+
+document.getElementById("btnFire").addEventListener("click", () => setTool("FIRE"));
+document.getElementById("btnPerson").addEventListener("click", () => setTool("PERSON"));
+document.getElementById("btnBreak").addEventListener("click", () => setTool("BREAK"));
+document.getElementById("btnLaunch").addEventListener("click", launchFires);
+document.getElementById("btnDemo").addEventListener("click", () => resetSim(true));
+document.getElementById("btnReset").addEventListener("click", () => resetSim(false));
+
+document.getElementById("spd02").addEventListener("click", () => setSpeed(0.2));
+document.getElementById("spd05").addEventListener("click", () => setSpeed(0.5));
+document.getElementById("spd10").addEventListener("click", () => setSpeed(1.0));
+
+resetSim(true);
+</script>
+</body>
+</html>
